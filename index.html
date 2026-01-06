@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Zombie Ninja Mobile</title>
+<style>
+body { margin:0; background:#000; color:white; font-family:monospace; touch-action:none; }
+canvas { display:block; margin:auto; background:#222; }
+
+.controls {
+  position:fixed; bottom:10px; left:10px;
+}
+.btn {
+  width:60px; height:60px;
+  background:#444; color:white;
+  border-radius:12px;
+  text-align:center; line-height:60px;
+  font-size:24px;
+  margin:4px;
+  display:inline-block;
+  user-select:none;
+}
+.right {
+  position:fixed; bottom:10px; right:10px;
+}
+</style>
+</head>
+<body>
+
+<canvas id="game" width="360" height="640"></canvas>
+
+<div class="controls">
+  <div class="btn" ontouchstart="keys.up=true" ontouchend="keys.up=false">⬆️</div><br>
+  <div class="btn" ontouchstart="keys.left=true" ontouchend="keys.left=false">⬅️</div>
+  <div class="btn" ontouchstart="keys.down=true" ontouchend="keys.down=false">⬇️</div>
+  <div class="btn" ontouchstart="keys.right=true" ontouchend="keys.right=false">➡️</div>
+</div>
+
+<div class="right">
+  <div class="btn" ontouchstart="attack=true">⚔️</div><br>
+  <div class="btn" ontouchstart="interact=true">📦</div><br>
+  <div class="btn" ontouchstart="jump=true">⤴️</div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const keys = {up:false,down:false,left:false,right:false};
+let attack=false, interact=false, jump=false;
+
+const player = {x:180,y:320,size:14,hp:100,vy:0,onGround:true};
+
+let zombies=[];
+let wave=1;
+let gameOver=false;
+
+function spawnZombie(){
+  zombies.push({
+    x:Math.random()*360,
+    y:Math.random()*640,
+    hp:20+wave*5,
+    speed:0.4+wave*0.05
+  });
+}
+
+for(let i=0;i<5;i++) spawnZombie();
+
+function update(){
+  if(gameOver) return;
+
+  if(keys.left) player.x-=2;
+  if(keys.right) player.x+=2;
+  if(keys.up) player.y-=2;
+  if(keys.down) player.y+=2;
+
+  if(jump && player.onGround){
+    player.vy=-6;
+    player.onGround=false;
+  }
+  jump=false;
+
+  player.vy+=0.3;
+  player.y+=player.vy;
+
+  if(player.y>600){
+    player.y=600;
+    player.vy=0;
+    player.onGround=true;
+  }
+
+  zombies.forEach(z=>{
+    const dx=player.x-z.x;
+    const dy=player.y-z.y;
+    const d=Math.hypot(dx,dy);
+    z.x+=dx/d*z.speed;
+    z.y+=dy/d*z.speed;
+
+    if(d<20){
+      player.hp-=0.3;
+    }
+    if(attack && d<40){
+      z.hp-=10;
+    }
+  });
+
+  zombies=zombies.filter(z=>z.hp>0);
+
+  if(zombies.length===0){
+    wave++;
+    for(let i=0;i<wave*3;i++) spawnZombie();
+  }
+
+  if(player.hp<=0) gameOver=true;
+  attack=false;
+  interact=false;
+}
+
+function draw(){
+  ctx.clearRect(0,0,360,640);
+
+  ctx.fillStyle="white";
+  ctx.fillRect(player.x-7,player.y-7,14,14);
+
+  zombies.forEach(z=>{
+    ctx.fillStyle="#6f6";
+    ctx.fillRect(z.x-6,z.y-6,12,12);
+  });
+
+  ctx.fillStyle="white";
+  ctx.fillText("HP:"+Math.floor(player.hp),10,20);
+  ctx.fillText("Wave:"+wave,10,40);
+
+  if(gameOver){
+    ctx.fillStyle="red";
+    ctx.font="24px monospace";
+    ctx.fillText("GAME OVER",90,320);
+  }
+}
+
+function loop(){
+  update(); draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+
+</body>
+</html>
